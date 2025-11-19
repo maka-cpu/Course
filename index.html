@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>منصة تعليمية</title>
+  <!-- احترافي - أنماط مضمّنة لتجربة سريعة -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      /* لوحة ألوان احترافية: أزرق غامق + كورال */
+      --primary: #1F3A93;   /* أزرق داكن */
+      --accent:  #FF6B6B;   /* لون كورال / تباين جذاب */
+      --muted:   #F7FAFC;   /* خلفية فاتحة هادئة */
+      --danger:  #E74C3C;   /* تنبيه/خطأ */
+      --card:    #FFFFFF;   /* خلفية البطاقات */
+      --text:    #0F1724;   /* نص داكن للقراءة */
+    }
+    html,body{height:100%;margin:0;font-family:'Cairo',sans-serif;background:linear-gradient(180deg,#f6fbfb 0,#eef6f6 100%);color:var(--text);direction:rtl}
+    .container{max-width:1100px;margin:32px auto;padding:20px}
+    h1{font-weight:700;margin-bottom:18px}
+    /* Auth card */
+    .auth-card{display:flex;gap:0;border-radius:10px;box-shadow:0 6px 24px rgba(25,40,50,0.06);overflow:hidden;background:var(--card)}
+    .auth-left{flex:1;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;padding:34px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+    .auth-left h2{margin:0 0 8px;font-size:20px}
+    .auth-left p{opacity:0.95;line-height:1.6}
+    .auth-right{width:420px;padding:28px;background:#fff}
+    .tabs{display:flex;gap:8px;margin-bottom:16px}
+    .tab{flex:1;padding:10px;border-radius:6px;text-align:center;cursor:pointer;background:var(--muted);font-weight:600}
+    .tab.active{background:transparent;border:1px solid #e6eef0}
+    form{display:flex;flex-direction:column;gap:10px}
+    input[type="text"],input[type="password"],select,textarea{padding:12px;border:1px solid #e6eef0;border-radius:6px;background:#fbfeff}
+    button{background:var(--primary);color:#fff;padding:12px;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+    button.secondary{background:#fff;color:var(--primary);border:1px solid #e6eef0}
+    #msg{min-height:22px;margin-top:8px;font-weight:600}
+    .muted{font-size:13px;color:#6b7280}
+    .small{font-size:13px}
+    .hidden{display:none}
+    .input-row{display:flex;gap:8px}
+    .input-row > *{flex:1}
+    .error{border-color:var(--danger) !important}
+    @media(max-width:880px){
+      .auth-card{flex-direction:column}
+      .auth-right{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>المنصة التعليمية</h1>
+
+    <!-- واجهة تسجيل/دخول احترافية -->
+    <section id="auth">
+      <div class="auth-card" role="region" aria-label="auth card">
+        <div class="auth-left" aria-hidden="false">
+          <h2>منصة التعلم الإلكتروني</h2>
+          <p>تعلّم بمرونة، ادارة دورات سهلة وسريعة. سجّل حسابك للوصول إلى محتوى الدورات وإدارة المحتوى إن كنت مشرفاً.</p>
+          <div style="margin-top:12px;font-size:13px;opacity:.9">اتّبع الخطوات للتسجيل أو تسجيل الدخول بسرعة.</div>
+        </div>
+
+        <div class="auth-right">
+          <div id="user-info" class="muted small"></div>
+          <div class="tabs" role="tablist">
+            <div class="tab active" id="tab-login">دخول</div>
+            <div class="tab" id="tab-register">تسجيل</div>
+          </div>
+
+          <form id="login-form" aria-labelledby="tab-login">
+            <input name="email" placeholder="البريد الإلكتروني" required />
+            <div class="input-row">
+              <input name="password" placeholder="كلمة المرور" type="password" required />
+              <button type="button" class="secondary" id="toggle-pass" title="عرض/إخفاء">عرض</button>
+            </div>
+            <button type="submit">تسجيل الدخول</button>
+          </form>
+
+          <form id="register-form" class="hidden" aria-labelledby="tab-register">
+            <input name="name" placeholder="الاسم الكامل" required />
+            <input name="email" placeholder="البريد الإلكتروني" required />
+            <div class="input-row">
+              <input name="password" placeholder="كلمة المرور" type="password" required />
+              <select name="role" title="الدور">
+                <option value="student">طالب</option>
+                <option value="admin">مشرف</option>
+              </select>
+            </div>
+            <input name="adminCode" placeholder="رمز المشرف (إن وُجد)" class="hidden" />
+            <button type="submit">إنشاء حساب</button>
+          </form>
+
+          <div id="msg" class="muted small" role="status" aria-live="polite"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+            <button id="logout-btn" class="secondary hidden">خروج</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="courses-section">
+      <h2>الدورات</h2>
+      <ul id="courses-list"></ul>
+    </section>
+
+    <section id="admin-section" style="display:none">
+      <h2>لوحة المشرف</h2>
+      <!-- إضافة دورة -->
+      <form id="course-form" enctype="multipart/form-data">
+        <input name="title" placeholder="عنوان الدورة" required />
+        <input name="teacher" placeholder="المدرّس" />
+        <textarea name="description" placeholder="وصف الدورة"></textarea>
+        <input type="file" name="file" />
+        <button type="submit">إضافة دورة</button>
+      </form>
+
+      <!-- منح صلاحية سريعة ومباشرة -->
+      <h3 style="margin-top:16px">منح / إلغاء صلاحية للمستخدمين</h3>
+      <form id="grant-form" style="display:flex;gap:8px;align-items:center;">
+        <select id="user-select" style="min-width:180px"></select>
+        <select id="course-select" style="min-width:220px"></select>
+        <button type="submit">منح</button>
+      </form>
+
+      <!-- قائمة مستخدمين مع أزرار تفعيل/إلغاء لكل دورة (واجهة مشرف) -->
+      <div id="admin-users" style="margin-top:18px"></div>
+    </section>
+  </div>
+  <script>
+    (function(){
+      const ADMIN_SECRET = "admin123";
+      // forms & UI
+      const registerForm = document.getElementById('register-form');
+      const loginForm = document.getElementById('login-form');
+      const logoutBtn = document.getElementById('logout-btn');
+      const msgEl = document.getElementById('msg');
+      const userInfo = document.getElementById('user-info');
+      const adminSection = document.getElementById('admin-section');
+      const adminCodeInput = registerForm.querySelector('[name="adminCode"]');
+      const roleSelect = registerForm.querySelector('[name="role"]');
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const togglePass = document.getElementById('toggle-pass');
+
+      // admin controls
+      const courseForm = document.getElementById('course-form');
+      const coursesListEl = document.getElementById('courses-list');
+      const userSelect = document.getElementById('user-select');
+      const courseSelect = document.getElementById('course-select');
+      const grantForm = document.getElementById('grant-form');
+      const adminUsersDiv = document.getElementById('admin-users');
+
+      /* storage helpers */
+      function loadUsers(){ return JSON.parse(localStorage.getItem('users') || '[]'); }
+      function saveUsers(u){ localStorage.setItem('users', JSON.stringify(u)); }
+      function loadCourses(){ return JSON.parse(localStorage.getItem('courses') || '[]'); }
+      function saveCourses(c){ localStorage.setItem('courses', JSON.stringify(c)); }
+      function setCurrent(u){ localStorage.setItem('currentUser', JSON.stringify(u)); renderCurrent(); }
+      function getCurrent(){ return JSON.parse(localStorage.getItem('currentUser') || 'null'); }
+
+      /* basic UI helpers */
+      function showMsg(text, isError=true){ msgEl.textContent = text; msgEl.style.color = isError ? 'var(--danger)' : 'green'; }
+      function clearMsg(delay=3000){ setTimeout(()=> msgEl.textContent='', delay); }
+      function mark(el, on){ if(!el) return; el.classList.toggle('error', !!on); }
+
+      /* ensure user shape has activeCourses array on registration */
+      registerForm.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const f = new FormData(registerForm);
+        const name = (f.get('name')||'').trim();
+        const email = (f.get('email')||'').trim().toLowerCase();
+        const password = f.get('password')||'';
+        const role = f.get('role');
+        const adminCode = (f.get('adminCode')||'').trim().toLowerCase();
+        [registerForm.querySelector('[name="name"]'), registerForm.querySelector('[name="email"]'), registerForm.querySelector('[name="password"]'), adminCodeInput].forEach(i=>mark(i,false));
+        if(!name){ mark(registerForm.querySelector('[name="name"]'),true); return showMsg('ادخل اسمك.'); }
+        if(!email){ mark(registerForm.querySelector('[name="email"]'),true); return showMsg('ادخل البريد الإلكتروني.'); }
+        if(!password){ mark(registerForm.querySelector('[name="password"]'),true); return showMsg('ادخل كلمة المرور.'); }
+        if(role==='admin'){
+          if(!adminCode){ mark(adminCodeInput,true); return showMsg('أدخل رمز المشرف.'); }
+          if(adminCode !== ADMIN_SECRET.toLowerCase()){ mark(adminCodeInput,true); return showMsg('رمز المشرف غير صحيح.'); }
+        }
+        const users = loadUsers();
+        if(users.find(u=>u.email===email)){ mark(registerForm.querySelector('[name="email"]'),true); return showMsg('هذا البريد مستخدم بالفعل.'); }
+        const user = { name, email, password, role, activeCourses: [] };
+        users.push(user); saveUsers(users); setCurrent(user);
+        showMsg('تم إنشاء الحساب بنجاح.', false); clearMsg();
+        registerForm.reset(); updateAdminVisibility(); switchTo('login');
+        // refresh admin lists if session is admin
+        populateAdminSelects(); renderAdminUsers(); renderCoursesList();
+      });
+
+      // rest of auth/login logic (unchanged)
+      loginForm.addEventListener('submit',(e)=>{
+        e.preventDefault();
+        const f = new FormData(loginForm);
+        const email = (f.get('email')||'').trim().toLowerCase();
+        const password = f.get('password')||'';
+        const users = loadUsers();
+        const user = users.find(u=>u.email===email && u.password===password);
+        if(!user){ mark(loginForm.querySelector('[name="email"]'),true); mark(loginForm.querySelector('[name="password"]'),true); return showMsg('البريد أو كلمة المرور غير صحيحة.'); }
+        setCurrent(user); showMsg('تم تسجيل الدخول.', false); clearMsg(); loginForm.reset();
+        // update UI
+        populateAdminSelects(); renderAdminUsers(); renderCoursesList();
+      });
+
+      logoutBtn.addEventListener('click', ()=>{
+        localStorage.removeItem('currentUser');
+        renderCurrent();
+        switchTo('login');
+      });
+
+      function renderCurrent(){
+        const cur = getCurrent();
+        if(!cur){
+          userInfo.textContent='';
+          logoutBtn.classList.add('hidden');
+          adminSection.style.display='none';
+          tabRegister.classList.remove('hidden');
+          registerForm.classList.remove('hidden');
+          return;
+        }
+        userInfo.textContent = cur.name + ' — ' + cur.role;
+        logoutBtn.classList.remove('hidden');
+        adminSection.style.display = cur.role === 'admin' ? 'block' : 'none';
+        // hide registration when logged in
+        tabRegister.classList.add('hidden');
+        registerForm.classList.add('hidden');
+      }
+
+      function switchTo(tab){
+        const isLogin = tab === 'login';
+        loginForm.classList.toggle('hidden', !isLogin);
+        registerForm.classList.toggle('hidden', isLogin || !!getCurrent());
+        tabLogin.classList.toggle('active', isLogin);
+        tabRegister.classList.toggle('active', !isLogin);
+        msgEl.textContent='';
+      }
+      tabLogin.addEventListener('click', ()=>switchTo('login'));
+      tabRegister.addEventListener('click', ()=>switchTo('register'));
+
+      // admin: add course
+      courseForm.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const f = new FormData(courseForm);
+        const title = (f.get('title')||'').trim();
+        const teacher = (f.get('teacher')||'').trim();
+        const description = (f.get('description')||'').trim();
+        if(!title){ showMsg('ادخل عنوان الدورة.'); return; }
+        const courses = loadCourses();
+        const id = 'c' + Date.now();
+        courses.push({ id, title, teacher, description });
+        saveCourses(courses);
+        showMsg('تم إضافة الدورة.', false); clearMsg();
+        courseForm.reset();
+        populateAdminSelects(); renderAdminUsers(); renderCoursesList();
+      });
+
+      // populate selects in admin grant form
+      function populateAdminSelects(){
+        const users = loadUsers();
+        const courses = loadCourses();
+        userSelect.innerHTML = '';
+        users.forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u.email; opt.textContent = `${u.name} — ${u.email} (${u.role})`;
+          userSelect.appendChild(opt);
+        });
+        courseSelect.innerHTML = '';
+        courses.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id; opt.textContent = c.title;
+          courseSelect.appendChild(opt);
+        });
+      }
+
+      // grant-form handler (quick grant)
+      grantForm.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const userEmail = userSelect.value;
+        const courseId = courseSelect.value;
+        if(!userEmail || !courseId) return showMsg('اختر مستخدمًا ودورة.', true);
+        const users = loadUsers();
+        const u = users.find(x => x.email === userEmail);
+        if(!u) return showMsg('المستخدم غير موجود.');
+        u.activeCourses = u.activeCourses || [];
+        if(!u.activeCourses.includes(courseId)) u.activeCourses.push(courseId);
+        saveUsers(users);
+        showMsg('تم منح الدورة للمستخدم.', false); clearMsg();
+        renderAdminUsers(); renderCoursesList();
+      });
+
+      // admin users list with per-course buttons
+      function renderAdminUsers(){
+        const users = loadUsers();
+        const courses = loadCourses();
+        adminUsersDiv.innerHTML = '';
+        if(users.length === 0){ adminUsersDiv.textContent = 'لا يوجد مستخدمين مسجلين.'; return; }
+        users.forEach(u => {
+          const row = document.createElement('div');
+          row.style.borderBottom = '1px dashed #e6eef0';
+          row.style.padding = '8px 6px';
+          const title = document.createElement('div');
+          title.innerHTML = `<strong>${u.name}</strong> — <span class="muted">${u.email}</span> <small class="muted">(${u.role})</small>`;
+          row.appendChild(title);
+          const controls = document.createElement('div');
+          controls.style.marginTop = '6px';
+          courses.forEach(c=>{
+            const btn = document.createElement('button');
+            btn.style.margin = '4px';
+            btn.style.padding = '6px 10px';
+            btn.style.borderRadius = '6px';
+            btn.style.cursor = 'pointer';
+            const active = (u.activeCourses || []).includes(c.id);
+            btn.textContent = active ? `${c.title} — مفعّل` : `${c.title} — تفعيل`;
+            btn.style.background = active ? '#16a34a' : '#0ea5a4';
+            btn.style.color = '#fff';
+            btn.onclick = function(){
+              toggleUserCourse(u.email, c.id);
+            };
+            controls.appendChild(btn);
+          });
+          row.appendChild(controls);
+          adminUsersDiv.appendChild(row);
+        });
+      }
+
+      function toggleUserCourse(email, courseId){
+        const users = loadUsers();
+        const u = users.find(x => x.email === email);
+        if(!u) return;
+        u.activeCourses = u.activeCourses || [];
+        const idx = u.activeCourses.indexOf(courseId);
+        if(idx === -1) u.activeCourses.push(courseId);
+        else u.activeCourses.splice(idx,1);
+        saveUsers(users);
+        renderAdminUsers(); renderCoursesList();
+      }
+
+      // render courses for students and admins (for admin still show list)
+      function renderCoursesList(){
+        const courses = loadCourses();
+        coursesListEl.innerHTML = '';
+        const cur = getCurrent();
+        courses.forEach(c => {
+          const li = document.createElement('li');
+          li.style.padding = '10px'; li.style.borderBottom = '1px solid #eef6f6'; li.style.listStyle='none';
+          const title = document.createElement('div');
+          title.style.display='flex'; title.style.justifyContent='space-between'; title.style.alignItems='center';
+          const left = document.createElement('div');
+          left.innerHTML = `<strong>${c.title}</strong><div class="muted small">${c.teacher || ''}</div>`;
+          title.appendChild(left);
+          const right = document.createElement('div');
+          if(!cur){
+            // not logged in: show locked icon
+            right.innerHTML = `<span class="muted">🔒 تسجيل الدخول لعرض</span>`;
+            li.appendChild(title);
+          } else if(cur.role === 'admin'){
+            // admin sees edit/visibility quickly
+            right.innerHTML = `<button class="secondary" style="margin-left:8px" onclick="(function(){})()">تحرير</button>`;
+            li.appendChild(title);
+          } else {
+            // student
+            const isActive = (cur.activeCourses || []).includes(c.id);
+            const btn = document.createElement('button');
+            btn.textContent = isActive ? 'فتح الدورة' : 'مغلق 🔒';
+            btn.style.background = isActive ? 'var(--primary)' : '#9ca3af';
+            btn.onclick = function(){
+              if(!isActive){ showMsg('الدورة مقفلة لديك. اطلب تفعيلها من المشرف.'); clearMsg(); return; }
+              // هنا تضع منطق فتح تفاصيل الدورة
+              alert('فتح دورة: ' + c.title);
+            };
+            right.appendChild(btn);
+            li.appendChild(title);
+            li.appendChild(right);
+          }
+          coursesListEl.appendChild(li);
+        });
+      }
+
+      // initial visibility control for adminCode in register
+      function updateAdminVisibility(){
+        const isAdmin = roleSelect.value === 'admin';
+        adminCodeInput.classList.toggle('hidden', !isAdmin);
+        adminCodeInput.required = isAdmin;
+      }
+      roleSelect.addEventListener('change', updateAdminVisibility);
+      updateAdminVisibility();
+
+      // password toggle
+      togglePass.addEventListener('click', () => {
+        const p = loginForm.querySelector('[name="password"]');
+        if(p.type === 'password'){ p.type='text'; togglePass.textContent='إخفاء'; }
+        else { p.type='password'; togglePass.textContent='عرض'; }
+      });
+
+      // init
+      populateAdminSelects();
+      renderAdminUsers();
+      renderCoursesList();
+      renderCurrent();
+      switchTo('login');
+    })();
+  </script>
+ </body>
+ </html>

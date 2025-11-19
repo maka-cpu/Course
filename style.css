@@ -1,0 +1,8 @@
+body { font-family: Arial, sans-serif; direction: rtl; padding: 20px; background:#f7f7f7 }
+.container { max-width:900px; margin:0 auto; background:#fff; padding:20px; border-radius:6px }
+input, textarea, select { display:block; width:100%; margin:8px 0; padding:8px }
+button { padding:8px 12px; margin-top:6px }
+#courses-list { list-style:none; padding:0 }
+#courses-list li { padding:6px 0; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center }
+#msg { margin-top:10px; height:20px }
+#user-info { margin-bottom:10px; font-weight:bold }
